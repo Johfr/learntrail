@@ -29,7 +29,16 @@ const width = ref(window.innerWidth);
 function resize() {
     width.value = window.innerWidth;
 }
-const columns = computed(() => Math.min(project.value?.settings.columns ?? 1, width.value < 760 ? 1 : width.value < 1160 ? 2 : 3));
+const isDesktop = computed(() => width.value >= 1160);
+const columns = computed(() => {
+    if (width.value < 760) return 1;
+    if (!isDesktop.value) return 2;
+    return project.value?.settings.columns ?? 2;
+});
+const generalSettingsTrigger = ref<HTMLButtonElement>();
+function setGeneralSettingsTrigger(element: unknown) {
+    generalSettingsTrigger.value = element instanceof HTMLButtonElement ? element : undefined;
+}
 const arranged = computed(() => arrangeWeeks(weeks.value, columns.value, project.value?.settings.order ?? 'column'));
 const dialog = ref<'edit' | 'general' | 'layout' | 'appearance' | 'switch' | 'subject' | 'day' | 'delete' | null>(null);
 const applyingAppearance = ref(false);
@@ -164,6 +173,12 @@ onBeforeUnmount(() => {
     window.removeEventListener('resize', resize);
     window.removeEventListener('keydown', keyboard);
 });
+watch(isDesktop, desktop => {
+    if (!desktop && dialog.value === 'layout') {
+        close();
+        nextTick(() => generalSettingsTrigger.value?.focus());
+    }
+});
 watch(() => props.id, () => {
     applicationController?.abort();
     applicationController = undefined;
@@ -261,11 +276,11 @@ watch(() => props.id, () => {
                 <AppIcon name="redo"/>
               </button>
               <span class="toolbar-divider"/>
-              <button class="btn subtle small" @click="dialog='general'">
+              <button :ref="setGeneralSettingsTrigger" class="btn subtle small" @click="dialog='general'">
                 <AppIcon name="settings" :size="18"/>
                 Paramètres
               </button>
-              <button class="btn subtle small" @click="dialog='layout'">
+              <button v-if="isDesktop" class="btn subtle small" @click="dialog='layout'">
                 <AppIcon name="layout" :size="18"/>
                 Disposition
               </button>

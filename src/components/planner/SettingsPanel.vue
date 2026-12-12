@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
-import type { ProjectSettings, Segments, ThemeKey, MascotKey, ToolbarPosition } from '../../types/planner';
+import type { ProjectSettings, Segments, WeekColumns, ThemeKey, MascotKey, ToolbarPosition } from '../../types/planner';
 import { clone } from '../../utils/project';
+import { arrangeWeeks } from '../../utils/dates';
 import Mascot from '../visual/Mascot.vue';
 import AppIcon from '../common/AppIcon.vue';
 const props = withDefaults(defineProps<{
@@ -23,6 +24,8 @@ const toolbarPositions: { key: ToolbarPosition; label: string }[] = [
     { key: 'below', label: 'Paramètres en dessous' },
 ];
 const nums: Segments[] = [1, 2, 3];
+const weekColumns: WeekColumns[] = [1, 2, 3, 4, 5];
+const weekPreview = computed(() => arrangeWeeks([1, 2, 3, 4, 5, 6], draft.columns, draft.order));
 const themes: {
     key: ThemeKey;
     name: string;
@@ -75,8 +78,8 @@ const mascots: {
         <label>
           Nombre de colonnes
         </label>
-        <div class="segmented">
-          <button v-for="n in nums" :key="n" type="button" :class="{active:draft.columns===n}" @click="draft.columns=n">
+        <div class="segmented" role="group" aria-label="Nombre de colonnes">
+          <button v-for="n in weekColumns" :key="n" type="button" :class="{active:draft.columns===n}" :aria-pressed="draft.columns===n" @click="draft.columns=n">
             {{n}}
           </button>
         </div>
@@ -93,12 +96,12 @@ const mascots: {
         </select>
       </label>
       <div class="layout-preview" :style="{gridTemplateColumns:`repeat(${draft.columns},1fr)`}">
-        <span v-for="i in 6" :key="i">
-          S{{draft.order==='row'?i:((i-1)%draft.columns)*Math.ceil(6/draft.columns)+Math.floor((i-1)/draft.columns)+1}}
+        <span v-for="(week,index) in weekPreview" :key="index" :class="{'preview-placeholder':week===null}" :aria-hidden="week===null">
+          {{week===null?'':`S${week}`}}
         </span>
       </div>
       <small class="muted">
-        Sur écran étroit, le tableau se réorganise en ordre chronologique.
+        Ce choix s’applique sur ordinateur. Sur mobile : 1 colonne ; sur tablette : 2 colonnes.
       </small>
     </template>
     <div v-else class="stack appearance-options" role="region" aria-label="Options d’apparence" tabindex="0" :inert="applying">
@@ -221,6 +224,7 @@ const mascots: {
   </form>
 </template>
 <style scoped>
+.layout-preview .preview-placeholder { visibility: hidden; }
 .settings-actions button[aria-busy=true] {
   opacity: 1;
   cursor: progress;

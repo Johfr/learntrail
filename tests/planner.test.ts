@@ -37,9 +37,20 @@ test('supprimer une matière nettoie les affectations', () => {
     assert.deepEqual(a.days[a.start].slots, [[a.subjects[0].id], [], []]);
     assert.equal(a.subjects.some(s => s.id === id), false);
 });
-test('la répartition sur trois colonnes gère une dernière colonne incomplète', () => {
-    assert.deepEqual(arrangeWeeks([1, 2, 3, 4, 5, 6, 7], 3, 'column'), [1, 4, 7, 2, 5, null, 3, 6, null]);
+test('la répartition sur trois à cinq colonnes gère une dernière colonne incomplète', () => {
+    assert.deepEqual(arrangeWeeks([1, 2, 3, 4, 5, 6, 7], 3, 'column'), [1, 4, 6, 2, 5, 7, 3, null, null]);
+    assert.deepEqual(arrangeWeeks([1, 2, 3, 4, 5, 6, 7, 8, 9], 4, 'column'), [1, 4, 6, 8, 2, 5, 7, 9, 3, null, null, null]);
+    assert.deepEqual(arrangeWeeks([1, 2, 3, 4, 5, 6, 7, 8, 9], 5, 'column'), [1, 3, 5, 7, 9, 2, 4, 6, 8, null]);
     assert.deepEqual(arrangeWeeks([1, 2, 3], 2, 'row'), [1, 2, 3]);
+});
+
+test('seize semaines occupent les cinq colonnes en ordre vertical sans perdre ni dupliquer de semaine', () => {
+    const weeks = Array.from({ length: 16 }, (_, index) => index + 1);
+    const arranged = arrangeWeeks(weeks, 5, 'column');
+    assert.deepEqual(arranged.slice(0, 5), [1, 5, 8, 11, 14]);
+    const columns = Array.from({ length: 5 }, (_, column) => arranged.filter((week, index) => index % 5 === column && week !== null));
+    assert.deepEqual(columns.flat(), weeks);
+    assert.deepEqual(columns.map(column => column.length), [4, 3, 3, 3, 3]);
 });
 
 test('réordonner une huitième matière préserve les matières, les affectations et la progression', () => {

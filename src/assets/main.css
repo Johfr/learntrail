@@ -858,6 +858,7 @@ progress::-moz-progress-bar {
 }
 .week-card {
   min-width: 0;
+  container: week / inline-size;
   border: 1px solid var(--board-border);
   border-radius: 13px;
   background: var(--board-custom);
@@ -916,6 +917,9 @@ progress::-moz-progress-bar {
 .day-heading:hover {
   background: var(--surface-soft);
   color: var(--ink);
+}
+@container week (max-width:260px) {
+  .day-heading[aria-label] > span:first-child { display: none; }
 }
 .override-dot {
   position: absolute;

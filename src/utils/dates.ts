@@ -31,5 +31,14 @@ export function arrangeWeeks<T>(weeks: T[], columns: number, order: 'row' | 'col
     if (order === 'row' || columns === 1)
         return weeks;
     const rows = Math.ceil(weeks.length / columns);
-    return Array.from({ length: rows * columns }, (_, i) => weeks[(i % columns) * rows + Math.floor(i / columns)] ?? null);
+    const rowsPerColumn = Math.floor(weeks.length / columns);
+    const longerColumns = weeks.length % columns;
+    return Array.from({ length: rows * columns }, (_, i) => {
+        const column = i % columns;
+        const row = Math.floor(i / columns);
+        const columnLength = rowsPerColumn + (column < longerColumns ? 1 : 0);
+        if (row >= columnLength) return null;
+        const start = column * rowsPerColumn + Math.min(column, longerColumns);
+        return weeks[start + row];
+    });
 }

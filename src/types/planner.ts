@@ -1,5 +1,6 @@
 export type DateKey = string;
 export type Segments = 1 | 2 | 3;
+export type WeekColumns = 1 | 2 | 3 | 4 | 5;
 export type SymbolKey = 'plus' | 'cross' | 'triangle' | 'square' | 'diamond' | 'equals' | 'slash' | 'chevron' | 'star' | 'bars';
 export type ThemeKey = 'studio' | 'forest' | 'forest-winter' | 'kawaii' | 'cosmic';
 export type MascotKey = 'bear' | 'alien' | 'robot' | 'none';
@@ -36,7 +37,7 @@ export interface Appearance {
 }
 export interface ProjectSettings {
     segments: Segments;
-    columns: Segments;
+    columns: WeekColumns;
     order: 'row' | 'column';
     representation: 'symbol' | 'color' | 'both';
     appearance: Appearance;
