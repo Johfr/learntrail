@@ -30,7 +30,7 @@ src/
     ├── common/                   AppIcon, ModalDialog, DateRangePicker
     ├── layout/                   AppNavbar, AnimationMenu
     ├── planner/                  ProjectForm, WeekCard, DaySlots, DayEditor, SubjectAssignment, SubjectLegend, SubjectEditor, SettingsPanel
-    └── visual/                   Mascot, ThemeScene (SVG originaux), leafTrajectory, Snowfall, SantaSleigh, SantaReindeer, SantaDust
+    └── visual/                   Mascot, ThemeScene (SVG originaux), leafTrajectory, Snowfall, SantaSleigh, SantaReindeer, SantaDust, CosmicSatellite, CosmicAstronaut
 tests/planner.test.ts             Tests métier Node
 tests/workspaceRepository.test.ts Migration et rechargement du stockage
 tests/durations.test.ts           Durées travaillées, cumuls et nettoyage
@@ -123,6 +123,10 @@ Les dates de travail sont des chaînes civiles `YYYY-MM-DD`. Les opérations uti
 Studio utilise un vert doux et des tons papier, Forêt des collines illustrées avec arbres, buissons, herbes, nuages et feuilles, Kawaii des formes pastel, Cosmos des planètes et étoiles. Les arbres se balancent doucement avec des durées et des décalages différents, via des transformations CSS sans minuterie JavaScript. Leurs couleurs s'adaptent au mode sombre ; les arbres du centre restent discrets derrière le titre. Le menu Animations contrôle le balancement, également désactivé avec `prefers-reduced-motion`. Aucun asset réseau, aucune image photographique, aucune police distante. Les mascottes sont des SVG originaux ; respiration, saut occasionnel, sourire et réaction au survol/clic. Il ne s'agit pas d'animations squelettiques complexes ni de reproductions de personnages sous licence. La préférence système `prefers-reduced-motion` est respectée. Les composants `dialog` natifs offrent fermeture par Échap et modalité/focus natifs. L'accessibilité complète reste à vérifier en navigateur.
 
 ### Coût et suspension des animations
+
+Cosmos monte uniquement `CosmicSatellite` et `CosmicAstronaut` comme effets supplémentaires. Le satellite traverse l'entête en 55 secondes, oscille doucement et porte une diode vert vif (#42f5a4) dont l'opacité varie sur deux secondes. L'astronaute en combinaison blanche dérive en sens inverse sur 78 secondes et effectue une rotation complète en 48 secondes. Quatre segments articulés forment son câble, fixé au port du ventre (76,86 dans le viewBox 120 × 144), avec un connecteur libre à l'autre bout. Les segments pivotent à leurs extrémités communes, avec des décalages, pour maintenir la continuité du câble pendant son ondulation.
+
+Les dimensions utilisent `clamp` et les trajectoires suivent la largeur et la hauteur réelles du décor, sans positions desktop fixes. Les SVG restent statiques : les déplacements, rotations et mouvements du câble animent des conteneurs HTML par `transform` ; la diode utilise uniquement `opacity`. Il n'y a ni minuterie ni calcul JavaScript par image. Tous ces mouvements suivent Effets supplémentaires, la pause générale, les pauses automatiques de `ThemeScene` et la réduction des mouvements. En réduction des mouvements, les deux illustrations restent visibles à des positions fixes. Le changement de thème démonte ces composants et leurs animations ; le compagnon reste indépendant.
 
 Le thème `forest-winter` (Forêt hiver) partage le paysage, les neuf arbres et les quatre groupes du sous-bois de Forêt. Il ajoute des couvertures de neige en SVG sur les feuillages et les buissons, une bande de neige au sol, une palette froide adaptée aux modes clair/sombre et une chute légère de neige. Le thème est sauvegardé par tableau dans le champ `appearance.theme`, sans migration des données existantes.
 

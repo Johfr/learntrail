@@ -15,7 +15,7 @@ const choices: { key: AnimationPauseKey; label: string; description: string }[] 
     { key: 'all', label: 'Tout mettre en pause', description: 'Conserve les choix ci-dessous pour la reprise.' },
     { key: 'decor', label: 'Décor de l’entête', description: 'Arbres, nuages, étoiles…' },
     { key: 'companion', label: 'Compagnon', description: 'Mouvements et réactions au survol ou au clic.' },
-    { key: 'extras', label: 'Effets supplémentaires', description: 'Feuilles, neige et passage du Père Noël.' },
+    { key: 'extras', label: 'Effets supplémentaires', description: 'Feuilles, neige, traîneau, satellite et astronaute.' },
 ];
 
 function close() {

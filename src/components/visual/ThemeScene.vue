@@ -7,6 +7,8 @@ import { useWorkspaceStore } from '../../stores/workspace';
 import { afterNextPaint, yieldToBrowser } from '../../utils/rendering';
 import Snowfall from './Snowfall.vue';
 import SantaSleigh from './SantaSleigh.vue';
+import CosmicSatellite from './CosmicSatellite.vue';
+import CosmicAstronaut from './CosmicAstronaut.vue';
 const props = withDefaults(defineProps<{
     theme: ThemeKey;
     animated?: boolean;
@@ -226,6 +228,8 @@ onBeforeUnmount(() => { observer?.disconnect(); stopLeaves(); });
         </g>
       </svg>
     </div>
+    <CosmicSatellite v-if="theme==='cosmic'" :animated="animated" :paused="extrasPaused"/>
+    <CosmicAstronaut v-if="theme==='cosmic'" :animated="animated" :paused="extrasPaused"/>
     <div v-if="isForest" class="forest-trees" :class="{'motion-paused':store.isAnimationPaused('decor')}">
       <div v-for="tree in forestTreePositions" :key="tree.id" class="forest-tree-placement" :class="{distant:tree.distant,subtle:tree.subtle}" :style="tree.style">
         <div class="forest-tree" :class="tree.id" :style="{'--tree-duration':`${tree.swayDuration}s`,'--tree-delay':`${tree.swayDelay}s`}">
