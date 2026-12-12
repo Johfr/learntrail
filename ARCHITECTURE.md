@@ -48,6 +48,7 @@ Workspace (version: 2)
       ├── id, title, start, end, createdAt, updatedAt
       ├── subjects: Subject[]
       │    └── id, name, symbol, color
+      ├── subjectsTitle?: string (par défaut : Les matières)
       ├── days: Record<YYYY-MM-DD, Day>
       │    ├── segments?: 1 | 2 | 3
       │    ├── slots: [SubjectId[], SubjectId[], SubjectId[]] (0 à 4 matières par moment)
@@ -78,6 +79,12 @@ Une matière sélectionnée fait apparaître un bouton Durée, par une courte tr
 Ton parcours affiche uniquement les cumuls par matière, par exemple Maths : 2h15min pour 90 puis 45 minutes. Ils sont calculés à partir des journées de la période du tableau et ne sont pas stockés en double. Les moments masqués par un changement de format restent inclus, car le travail déjà saisi reste réalisé. Les jours hors période sont conservés sans entrer dans ce cumul. L'ordre suit celui des matières et le récapitulatif reste visible sur mobile. La progression des moments complétés garde son calcul existant.
 
 L'ordre du tableau `subjects` définit l'ordre de la légende et des listes de choix de matières. `SubjectLegend` conserve un brouillon pendant le mode Réorganiser, utilisable par glisser-déposer ou au clavier. Valider applique l'ordre en une seule transaction annulable. La commande vérifie que tous les identifiants sont présents exactement une fois ; aucune affectation journalière n'est modifiée.
+
+Les nouveaux tableaux commencent uniquement avec Révision, Exercices et Autres ; le chargement des tableaux existants conserve leurs matières. Le titre de la section est modifiable en ligne par le bouton crayon, avec validation, annulation et retour du focus. `subjectsTitle` est facultatif et propre au tableau ; les anciennes sauvegardes affichent Les matières sans migration. La modification du titre est annulable et reprise lors d'une duplication.
+
+Le mode de suppression multiple affiche des cases à cocher natives, Annuler et Supprimer (nombre), désactivé sans sélection. Il est exclusif au mode Réorganiser. Annuler la confirmation conserve les cases cochées ; confirmer appelle `removeSubjects` en une seule transaction. `deleteSubjects` valide la sélection, parcourt les journées une seule fois et nettoie les affectations et durées des matières supprimées, y compris les moments masqués et les jours hors période. Une seule annulation restaure le lot entier. Un changement externe de liste réinitialise la sélection ; le focus revient à un bouton disponible après suppression.
+
+`ActionTooltip` fournit aux commandes de la légende une description liée par `aria-describedby`, visible au survol et au focus clavier, masquable par Échap. Les infobulles restent dans le viewport et suivent leur ancrage lors du défilement et du redimensionnement ; elles disparaissent si ce dernier sort de l'écran. Leurs écouteurs sont libérés au démontage.
 
 `appearance.toolbarPosition` choisit l'ordre de la barre des paramètres et des matières (`above` ou `below`). En l'absence de ce champ sur les tableaux existants, la barre reste au-dessus ; aucune migration n'est nécessaire. Les deux choix illustrés du panneau Apparence modifient un brouillon, enregistré à la validation. Le DOM suit l'ordre choisi pour conserver une navigation clavier cohérente avec l'affichage.
 

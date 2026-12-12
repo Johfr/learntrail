@@ -47,6 +47,7 @@ export interface Project {
     start: DateKey;
     end: DateKey;
     subjects: Subject[];
+    subjectsTitle?: string;
     days: Record<DateKey, Day>;
     settings: ProjectSettings;
     createdAt: string;

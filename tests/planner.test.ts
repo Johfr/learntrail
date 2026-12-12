@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { arrangeWeeks, daysBetween, validRange, weeksFor } from '../src/utils/dates.ts';
-import { blankDay, deleteSubject, effectiveSegments, makeProject, progress, reorderSubjects, updateDay } from '../src/utils/project.ts';
+import { blankDay, deleteSubject, deleteSubjects, effectiveSegments, makeProject, progress, reorderSubjects, updateDay } from '../src/utils/project.ts';
 test('112 jours inclusifs et 16 semaines, ordre en colonnes', () => {
     const weeks = weeksFor('2026-12-07', '2027-03-28');
     assert.equal(daysBetween('2026-12-07', '2027-03-28'), 112);
@@ -44,10 +44,9 @@ test('la répartition sur trois colonnes gère une dernière colonne incomplète
 
 test('réordonner une huitième matière préserve les matières, les affectations et la progression', () => {
     const project = makeProject({ title: 'Ordre', start: '2027-01-01', end: '2027-01-02' });
-    project.subjects.push(
-        { id: 'subject-7', name: 'Septième', symbol: 'star', color: '#f4e3a7' },
-        { id: 'subject-8', name: 'Huitième', symbol: 'bars', color: '#c7c6f5' },
-    );
+    project.subjects = Array.from({ length: 8 }, (_, index) => ({
+        ...project.subjects[index % project.subjects.length], id: `subject-${index + 1}`, name: `Matière ${index + 1}`,
+    }));
     const initialSubjects = [...project.subjects];
     project.days[project.start] = { segments: 1, slots: [[initialSubjects[0].id], [], ['subject-8']] };
     const initialDays = JSON.stringify(project.days);
@@ -75,6 +74,7 @@ test('un ordre incomplet, dupliqué ou inconnu ne retire ni ne remplace de mati�
 
 test('enregistrer toute une journée conserve les moments masqués et compte les moments, pas les matières', () => {
     const project = makeProject({ title: 'Journée', start: '2027-01-01', end: '2027-01-01' });
+    project.subjects.push({ id: 'subject-4', name: 'Quatrième', symbol: 'star', color: '#f4e3a7' });
     const ids = project.subjects.slice(0, 4).map(subject => subject.id);
     const day = { segments: 1 as const, slots: [[...ids], [...ids], [...ids]] as [string[], string[], string[]] };
     updateDay(project, project.start, day);
@@ -88,6 +88,10 @@ test('enregistrer toute une journée conserve les moments masqués et compte les
 
 test('une sélection invalide ne modifie aucun moment de la journée', () => {
     const project = makeProject({ title: 'Limites', start: '2027-01-01', end: '2027-01-01' });
+    project.subjects.push(
+        { id: 'subject-4', name: 'Quatrième', symbol: 'star', color: '#f4e3a7' },
+        { id: 'subject-5', name: 'Cinquième', symbol: 'bars', color: '#c7c6f5' },
+    );
     const ids = project.subjects.map(subject => subject.id);
     updateDay(project, project.start, { slots: [[ids[0]], [], []] });
     const before = JSON.stringify(project);
@@ -99,4 +103,38 @@ test('une sélection invalide ne modifie aucun moment de la journée', () => {
     assert.equal(JSON.stringify(project), before);
     updateDay(project, project.start, blankDay());
     assert.equal(project.days[project.start], undefined);
+});
+
+test('les nouveaux tableaux ont trois matières indépendantes : Révision, Exercices et Autres', () => {
+    const a = makeProject({ title: 'A', start: '2027-01-01', end: '2027-01-01' });
+    const b = makeProject({ title: 'B', start: a.start, end: a.end });
+    assert.deepEqual(a.subjects.map(subject => subject.name), ['Révision', 'Exercices', 'Autres']);
+    assert.ok(a.subjects.every(subject => !b.subjects.some(other => other.id === subject.id)));
+});
+
+test('la suppression multiple préserve les autres matières et nettoie les moments masqués et hors période', () => {
+    const project = makeProject({ title: 'Suppression', start: '2027-01-01', end: '2027-01-01' });
+    const [a, b, keep] = project.subjects;
+    project.days[project.start] = {
+        segments: 1, slots: [[a.id, keep.id], [b.id], [a.id, b.id, keep.id]],
+        durations: [{ [a.id]: 30, [keep.id]: 45 }, { [b.id]: 60 }, { [a.id]: 15, [b.id]: 20, [keep.id]: 10 }],
+    };
+    project.days['2026-12-31'] = { slots: [[a.id], [b.id], []], durations: [{ [a.id]: 30 }, { [b.id]: 60 }, {}] };
+    deleteSubjects(project, [a.id, b.id]);
+    assert.deepEqual(project.subjects, [keep]);
+    assert.deepEqual(project.days[project.start], {
+        segments: 1, slots: [[keep.id], [], [keep.id]], durations: [{ [keep.id]: 45 }, {}, { [keep.id]: 10 }],
+    });
+    assert.deepEqual(project.days['2026-12-31'], { slots: [[], [], []] });
+    deleteSubjects(project, [keep.id]);
+    assert.deepEqual(project.subjects, []);
+    assert.equal(project.days[project.start].durations, undefined);
+});
+
+test('une sélection de suppression vide ou périmée ne produit pas de suppression partielle', () => {
+    const project = makeProject({ title: 'Validation', start: '2027-01-01', end: '2027-01-01' });
+    const before = JSON.stringify(project);
+    deleteSubjects(project, []);
+    deleteSubjects(project, [project.subjects[0].id, 'inconnue']);
+    assert.equal(JSON.stringify(project), before);
 });

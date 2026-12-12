@@ -35,16 +35,25 @@ export function updateDay(project: Project, key: string, day: Day): void {
 }
 export const defaults = (): ProjectSettings => ({ segments: 2, columns: 2, order: 'column', representation: 'both', appearance: { theme: 'studio', border: null, background: null, font: 'system', mascot: 'bear', animations: true, toolbarPosition: 'above' } });
 export const defaultSubjects = (): Subject[] => [
-    { id: uid(), name: 'Théorie', symbol: 'triangle', color: '#b8d8ba' }, { id: uid(), name: 'Pratique', symbol: 'plus', color: '#f5cf9b' }, { id: uid(), name: 'Lecture', symbol: 'square', color: '#bcd4f2' }, { id: uid(), name: 'Révision', symbol: 'diamond', color: '#e4c4ed' }, { id: uid(), name: 'Exercices', symbol: 'cross', color: '#f2bfc1' }, { id: uid(), name: 'Autre', symbol: 'equals', color: '#c7e2e0' }
+    { id: uid(), name: 'Révision', symbol: 'diamond', color: '#e4c4ed' },
+    { id: uid(), name: 'Exercices', symbol: 'cross', color: '#f2bfc1' },
+    { id: uid(), name: 'Autres', symbol: 'equals', color: '#c7e2e0' },
 ];
 export function makeProject(draft: ProjectDraft): Project {
     const now = new Date().toISOString();
     return { id: uid(), title: draft.title.trim(), start: draft.start, end: draft.end, subjects: defaultSubjects(), days: {}, settings: defaults(), createdAt: now, updatedAt: now };
 }
 export function deleteSubject(project: Project, id: string): void {
-    project.subjects = project.subjects.filter(s => s.id !== id);
+    deleteSubjects(project, [id]);
+}
+/** Remove a complete selection in one pass, including hidden and out-of-period assignments. */
+export function deleteSubjects(project: Project, subjectIds: string[]): void {
+    const existingIds = new Set(project.subjects.map(subject => subject.id));
+    if (!subjectIds.length || subjectIds.some(id => !existingIds.has(id))) return;
+    const removedIds = new Set(subjectIds);
+    project.subjects = project.subjects.filter(subject => !removedIds.has(subject.id));
     for (const day of Object.values(project.days)) {
-        day.slots = day.slots.map(slot => slot.filter(subjectId => subjectId !== id)) as Day['slots'];
+        day.slots = day.slots.map(slot => slot.filter(id => !removedIds.has(id))) as Day['slots'];
         pruneDayDurations(day);
     }
 }

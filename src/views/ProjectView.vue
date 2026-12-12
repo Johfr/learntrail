@@ -128,6 +128,12 @@ function removeSubject(id: string) {
         close();
     }
 }
+function removeSubjects(subjectIds: string[]) {
+    if (!subjectIds.length) return;
+    if (window.confirm(`Supprimer les ${subjectIds.length} matières sélectionnées, leurs attributions et leurs durées ?`)) {
+        store.removeSubjects(props.id, subjectIds);
+    }
+}
 function saveDay(day: Day) {
     store.saveDay(props.id, activeDay.value, day);
     close();
@@ -301,7 +307,7 @@ watch(() => props.id, () => {
               </span>
             </div>
           </div>
-          <SubjectLegend v-else :key="project.id" :subjects="project.subjects" @add="subjectEditor()" @edit="subjectEditor" @reorder="store.reorderSubjects(id,$event)"/>
+          <SubjectLegend v-else :key="project.id" :subjects="project.subjects" :title="project.subjectsTitle??'Les matières'" @add="subjectEditor()" @edit="subjectEditor" @reorder="store.reorderSubjects(id,$event)" @remove="removeSubjects" @rename="store.renameSubjectsTitle(id,$event)"/>
         </template>
       </section>
       <section class="weeks-grid" aria-label="Calendrier de suivi">

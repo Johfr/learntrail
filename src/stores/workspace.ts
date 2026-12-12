@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { AnimationCategory, AnimationPauseKey, Day, Project, ProjectDraft, Workspace, Subject } from '../types/planner'
 import { createRepository, defaultAnimationPauses, emptyWorkspace, type WorkspaceRepository } from '../services/workspaceRepository'
-import { clone, uid, makeProject, deleteSubject, updateDay, reorderSubjects as applySubjectOrder } from '../utils/project'
+import { clone, uid, makeProject, deleteSubject, deleteSubjects, updateDay, reorderSubjects as applySubjectOrder } from '../utils/project'
 import { validRange } from '../utils/dates'
 
 const HISTORY_LIMIT = 40
@@ -188,6 +188,16 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     commit(id, project => deleteSubject(project, subjectId))
   }
 
+  function removeSubjects(id: string, subjectIds: string[]) {
+    commit(id, project => deleteSubjects(project, subjectIds))
+  }
+
+  function renameSubjectsTitle(id: string, title: string) {
+    const next = title.trim()
+    if (!next) return
+    commit(id, project => { project.subjectsTitle = next })
+  }
+
   function reorderSubjects(id: string, subjectIds: string[]) {
     commit(id, project => applySubjectOrder(project, subjectIds))
   }
@@ -215,6 +225,6 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     isAnimationPaused, setAnimationPaused,
     init, persist, register, renameProfile, resetWorkspace, toggleDark, getProject,
     createProject, removeProject, duplicateProject, commit, travel, editProject,
-    saveSubject, removeSubject, reorderSubjects, saveDay, exportData,
+    saveSubject, removeSubject, removeSubjects, renameSubjectsTitle, reorderSubjects, saveDay, exportData,
   }
 })
