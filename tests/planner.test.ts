@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { arrangeWeeks, daysBetween, validRange, weeksFor } from '../src/utils/dates.ts';
-import { blankDay, deleteSubject, effectiveSegments, makeProject, progress } from '../src/utils/project.ts';
+import { blankDay, deleteSubject, effectiveSegments, makeProject, progress, reorderSubjects, updateDay } from '../src/utils/project.ts';
 test('112 jours inclusifs et 16 semaines, ordre en colonnes', () => {
     const weeks = weeksFor('2026-12-07', '2027-03-28');
     assert.equal(daysBetween('2026-12-07', '2027-03-28'), 112);
@@ -22,7 +22,7 @@ test('paramètres indépendants et valeurs des zones masquées conservées', () 
     a.settings.segments = 3;
     assert.equal(b.settings.segments, 2);
     a.days[a.start] = blankDay();
-    a.days[a.start].slots = [a.subjects[0].id, null, a.subjects[1].id];
+    a.days[a.start].slots = [[a.subjects[0].id], [], [a.subjects[1].id]];
     a.days[a.start].segments = 1;
     assert.equal(effectiveSegments(a, a.start), 1);
     assert.deepEqual(progress(a), { filled: 1, total: 4, days: 1 });
@@ -32,12 +32,71 @@ test('paramètres indépendants et valeurs des zones masquées conservées', () 
 test('supprimer une matière nettoie les affectations', () => {
     const a = makeProject({ title: 'A', start: '2027-01-01', end: '2027-01-01' });
     const id = a.subjects[0].id;
-    a.days[a.start] = { slots: [id, null, id] };
+    a.days[a.start] = { slots: [[id, a.subjects[1].id], [], [id]] };
     deleteSubject(a, id);
-    assert.deepEqual(a.days[a.start].slots, [null, null, null]);
+    assert.deepEqual(a.days[a.start].slots, [[a.subjects[0].id], [], []]);
     assert.equal(a.subjects.some(s => s.id === id), false);
 });
 test('la répartition sur trois colonnes gère une dernière colonne incomplète', () => {
     assert.deepEqual(arrangeWeeks([1, 2, 3, 4, 5, 6, 7], 3, 'column'), [1, 4, 7, 2, 5, null, 3, 6, null]);
     assert.deepEqual(arrangeWeeks([1, 2, 3], 2, 'row'), [1, 2, 3]);
+});
+
+test('réordonner une huitième matière préserve les matières, les affectations et la progression', () => {
+    const project = makeProject({ title: 'Ordre', start: '2027-01-01', end: '2027-01-02' });
+    project.subjects.push(
+        { id: 'subject-7', name: 'Septième', symbol: 'star', color: '#f4e3a7' },
+        { id: 'subject-8', name: 'Huitième', symbol: 'bars', color: '#c7c6f5' },
+    );
+    const initialSubjects = [...project.subjects];
+    project.days[project.start] = { segments: 1, slots: [[initialSubjects[0].id], [], ['subject-8']] };
+    const initialDays = JSON.stringify(project.days);
+    const initialProgress = progress(project);
+    const order = ['subject-8', ...initialSubjects.slice(0, -1).map(subject => subject.id)];
+
+    reorderSubjects(project, order);
+
+    assert.deepEqual(project.subjects.map(subject => subject.id), order);
+    assert.equal(project.subjects[0], initialSubjects[7]);
+    assert.deepEqual(project.subjects.slice(1), initialSubjects.slice(0, -1));
+    assert.equal(JSON.stringify(project.days), initialDays);
+    assert.deepEqual(progress(project), initialProgress);
+});
+
+test('un ordre incomplet, dupliqué ou inconnu ne retire ni ne remplace de matière', () => {
+    const project = makeProject({ title: 'Ordre invalide', start: '2027-01-01', end: '2027-01-01' });
+    const original = JSON.stringify(project);
+    const ids = project.subjects.map(subject => subject.id);
+    for (const order of [ids.slice(1), [...ids, 'unknown'], [ids[0], ...ids.slice(0, -1)], ['unknown', ...ids.slice(1)]]) {
+        reorderSubjects(project, order);
+        assert.equal(JSON.stringify(project), original);
+    }
+});
+
+test('enregistrer toute une journée conserve les moments masqués et compte les moments, pas les matières', () => {
+    const project = makeProject({ title: 'Journée', start: '2027-01-01', end: '2027-01-01' });
+    const ids = project.subjects.slice(0, 4).map(subject => subject.id);
+    const day = { segments: 1 as const, slots: [[...ids], [...ids], [...ids]] as [string[], string[], string[]] };
+    updateDay(project, project.start, day);
+    day.slots[0].pop();
+    assert.equal(project.days[project.start].slots[0].length, 4);
+    assert.deepEqual(progress(project), { filled: 1, total: 1, days: 1 });
+    updateDay(project, project.start, { ...project.days[project.start], segments: 3 });
+    assert.deepEqual(project.days[project.start].slots, [ids, ids, ids]);
+    assert.deepEqual(progress(project), { filled: 3, total: 3, days: 1 });
+});
+
+test('une sélection invalide ne modifie aucun moment de la journée', () => {
+    const project = makeProject({ title: 'Limites', start: '2027-01-01', end: '2027-01-01' });
+    const ids = project.subjects.map(subject => subject.id);
+    updateDay(project, project.start, { slots: [[ids[0]], [], []] });
+    const before = JSON.stringify(project);
+    for (const invalid of [ids.slice(0, 5), [ids[0], ids[0]], ['inconnue']]) {
+        updateDay(project, project.start, { slots: [[ids[1]], invalid, []] });
+        assert.equal(JSON.stringify(project), before);
+    }
+    updateDay(project, '2026-12-31', blankDay());
+    assert.equal(JSON.stringify(project), before);
+    updateDay(project, project.start, blankDay());
+    assert.equal(project.days[project.start], undefined);
 });

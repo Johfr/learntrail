@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { Project, Week } from '../../types/planner';
 import { effectiveSegments } from '../../utils/project';
 import { longDate, shortDate, today } from '../../utils/dates';
-import AppIcon from '../common/AppIcon.vue';
+import DaySlots from './DaySlots.vue';
 const props = defineProps<{
     week: Week;
     project: Project;
@@ -16,17 +17,12 @@ const emit = defineEmits<{
         key: string
     ];
 }>();
-function subject(key: string, index: number) {
-    const id = props.project.days[key]?.slots[index];
-    return props.project.subjects.find(s => s.id === id);
-}
-function slotLabel(key: string, index: number) {
-    const n = effectiveSegments(props.project, key);
-    return n === 1 ? 'Journée' : n === 2 ? ['Matin', 'Après-midi'][index] : ['Matin', 'Après-midi', 'Soir'][index];
-}
+// Every day in a week shares the height needed for its busiest visible moment.
+const maxRows = computed(() => Math.max(1, ...props.week.dates.flatMap(key => key
+    ? props.project.days[key]?.slots.slice(0, effectiveSegments(props.project, key)).map(slot => slot.length) ?? [] : [])));
 </script>
 <template>
-  <article class="week-card">
+  <article class="week-card" :style="{'--slot-min-height':`${maxRows*18}px`}">
     <header class="week-heading">
       <span class="week-number">
         S{{String(week.number).padStart(2,'0')}}
@@ -47,14 +43,7 @@ function slotLabel(key: string, index: number) {
             </strong>
             <span v-if="project.days[key]?.segments" class="override-dot" title="Format personnalisé"/>
           </button>
-          <div class="slots" :style="{gridTemplateColumns:`repeat(${effectiveSegments(project,key)},minmax(0,1fr))`}">
-            <button v-for="n in effectiveSegments(project,key)" :key="n" class="slot" :class="{filled:!!subject(key,n-1),'symbol-only':project.settings.representation==='symbol'}" :style="subject(key,n-1)?{'--subject-color':subject(key,n-1)?.color}:{}" :title="`${longDate(key)} · ${slotLabel(key,n-1)} · ${subject(key,n-1)?.name??'Libre'}`" :aria-label="`${longDate(key)} ${slotLabel(key,n-1)} : ${subject(key,n-1)?.name??'Libre'}`" @click="emit('select',key,n-1)">
-              <AppIcon v-if="subject(key,n-1)&&project.settings.representation!=='color'" :name="subject(key,n-1)!.symbol" :size="16"/>
-              <span v-else-if="!subject(key,n-1)" class="slot-plus">
-                +
-              </span>
-            </button>
-          </div>
+          <DaySlots :day="project.days[key]" :segments="effectiveSegments(project,key)" :subjects="project.subjects" :representation="project.settings.representation" :date-label="longDate(key)" @select="emit('select',key,$event)"/>
         </template>
         <template v-else>
           <div class="day-heading">

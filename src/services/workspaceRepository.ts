@@ -1,4 +1,5 @@
-import type { Workspace } from '../types/planner'
+import type { AnimationPauses, Workspace } from '../types/planner'
+import { migrateDay } from '../utils/project.ts'
 
 /** Async boundary: a remote adapter can replace localStorage without changing the UI. */
 export interface WorkspaceRepository {
@@ -7,11 +8,19 @@ export interface WorkspaceRepository {
   clear(): Promise<void>
 }
 
+export const defaultAnimationPauses = (): AnimationPauses => ({
+  all: false,
+  decor: false,
+  companion: false,
+  extras: false,
+})
+
 export const emptyWorkspace = (): Workspace => ({
-  version: 1,
+  version: 2,
   profile: null,
   projects: [],
   dark: false,
+  animationPauses: defaultAnimationPauses(),
 })
 
 const KEY = 'learntrail.workspace.v1'
@@ -27,12 +36,19 @@ export class LocalWorkspaceRepository implements WorkspaceRepository {
     const raw = this.storage.getItem(KEY)
     if (!raw) return null
     const data: unknown = JSON.parse(raw)
-    if (!data || typeof data !== 'object' || !('version' in data) || data.version !== 1 ||
+    if (!data || typeof data !== 'object' || !('version' in data) || (data.version !== 1 && data.version !== 2) ||
       !('projects' in data) || !Array.isArray(data.projects) || !('profile' in data) ||
       !('dark' in data) || typeof data.dark !== 'boolean') {
       throw new Error('Données locales incompatibles. Les données existantes ne seront pas écrasées.')
     }
-    return data as Workspace
+    const workspace = data as Workspace
+    if (data.version === 1) {
+      for (const project of workspace.projects) {
+        for (const [key, day] of Object.entries(project.days)) project.days[key] = migrateDay(day)
+      }
+      workspace.version = 2
+    }
+    return workspace
   }
 
   async save(workspace: Workspace): Promise<void> {

@@ -16,9 +16,23 @@ const emit = defineEmits<{
     ];
 }>();
 const symbols: SymbolKey[] = ['plus', 'cross', 'triangle', 'square', 'diamond', 'equals', 'slash', 'chevron', 'star', 'bars'];
-const colors = ['#b8d8ba', '#f5cf9b', '#bcd4f2', '#e4c4ed', '#f2bfc1', '#c7e2e0', '#f4e3a7', '#c7c6f5', '#e9b58e', '#b1c9a0', '#f1a9c4', '#a2d4e5'];
+const colors = [
+    { value: '#b8d8ba', name: 'Vert pastel' },
+    { value: '#f5cf9b', name: 'Orange pastel' },
+    { value: '#bcd4f2', name: 'Bleu pastel' },
+    { value: '#e4c4ed', name: 'Mauve' },
+    { value: '#f2bfc1', name: 'Rose pâle' },
+    { value: '#c7e2e0', name: 'Vert d’eau' },
+    { value: '#f4e3a7', name: 'Jaune pastel' },
+    { value: '#c7c6f5', name: 'Lavande' },
+    { value: '#e9b58e', name: 'Pêche' },
+    { value: '#b1c9a0', name: 'Vert sauge' },
+    { value: '#f1a9c4', name: 'Rose' },
+    { value: '#a2d4e5', name: 'Bleu ciel' },
+];
 const other = props.subjects.filter(s => s.id !== props.subject?.id);
-const draft = reactive<Subject>(props.subject ? { ...props.subject } : { id: uid(), name: '', symbol: symbols.find(s => !other.some(x => x.symbol === s)) ?? 'plus', color: colors.find(c => !other.some(x => x.color === c)) ?? colors[0] });
+const draft = reactive<Subject>(props.subject ? { ...props.subject } : { id: uid(), name: '', symbol: symbols.find(s => !other.some(x => x.symbol === s)) ?? 'plus', color: colors.find(c => !other.some(x => x.color === c.value))?.value ?? colors[0].value });
+const customColorLabel = computed(() => `Couleur personnalisée (${draft.color})`);
 const valid = computed(() => !!draft.name.trim());
 const warning = computed(() => other.some(s => s.symbol === draft.symbol || s.color.toLowerCase() === draft.color.toLowerCase()));
 </script>
@@ -43,10 +57,12 @@ const warning = computed(() => other.some(s => s.symbol === draft.symbol || s.co
         Couleur
       </label>
       <div class="color-options">
-        <button v-for="c in colors" :key="c" type="button" class="color-option" :style="{background:c}" :aria-label="c" :aria-pressed="c===draft.color" @click="draft.color=c">
-          <AppIcon v-if="c===draft.color" name="check"/>
+        <button v-for="c in colors" :key="c.value" type="button" class="color-option" :style="{background:c.value}" :title="c.name" :aria-label="c.name" :data-color-label="c.name" :aria-pressed="c.value===draft.color" @click="draft.color=c.value">
+          <AppIcon v-if="c.value===draft.color" name="check"/>
         </button>
-        <input v-model="draft.color" type="color" aria-label="Couleur personnalisée"/>
+        <span class="custom-color-option" :data-color-label="customColorLabel">
+          <input v-model="draft.color" type="color" :title="customColorLabel" :aria-label="customColorLabel"/>
+        </span>
       </div>
     </div>
     <div class="subject-preview">
@@ -66,3 +82,32 @@ const warning = computed(() => other.some(s => s.symbol === draft.symbol || s.co
     </button>
   </form>
 </template>
+<style scoped>
+.color-option,
+.custom-color-option {
+  position: relative;
+}
+.custom-color-option {
+  display: inline-flex;
+}
+.color-option:focus-visible::after,
+.custom-color-option:focus-within::after {
+  content: attr(data-color-label);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 1;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.custom-color-option:focus-within::after {
+  right: 0;
+  left: auto;
+}
+</style>

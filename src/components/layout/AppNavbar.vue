@@ -2,6 +2,7 @@
 import { useWorkspaceStore } from '../../stores/workspace';
 import { useRoute } from 'vue-router';
 import AppIcon from '../common/AppIcon.vue';
+import AnimationMenu from './AnimationMenu.vue';
 const store = useWorkspaceStore(), route = useRoute();
 </script>
 <template>
@@ -22,6 +23,7 @@ const store = useWorkspaceStore(), route = useRoute();
           Mon espace
         </span>
       </RouterLink>
+      <AnimationMenu/>
       <button class="icon-btn" :aria-label="store.dark?'Activer le mode jour':'Activer le mode nuit'" @click="store.toggleDark">
         <AppIcon :name="store.dark?'sun':'moon'"/>
       </button>

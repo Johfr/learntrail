@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import type { Project, ProjectDraft, Workspace, Subject, Segments } from '../types/planner'
-import { createRepository, emptyWorkspace, type WorkspaceRepository } from '../services/workspaceRepository'
-import { clone, uid, makeProject, blankDay, deleteSubject } from '../utils/project'
+import type { AnimationCategory, AnimationPauseKey, Day, Project, ProjectDraft, Workspace, Subject } from '../types/planner'
+import { createRepository, defaultAnimationPauses, emptyWorkspace, type WorkspaceRepository } from '../services/workspaceRepository'
+import { clone, uid, makeProject, deleteSubject, updateDay, reorderSubjects as applySubjectOrder } from '../utils/project'
 import { validRange } from '../utils/dates'
 
 const HISTORY_LIMIT = 40
@@ -22,6 +22,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const profile = computed(() => workspace.value.profile)
   const projects = computed(() => workspace.value.projects)
   const dark = computed(() => workspace.value.dark)
+  const animationPauses = computed(() => ({ ...defaultAnimationPauses(), ...workspace.value.animationPauses }))
+
+  function isAnimationPaused(category: AnimationCategory) {
+    return animationPauses.value.all || animationPauses.value[category]
+  }
+
+  function setAnimationPaused(key: AnimationPauseKey, paused: boolean) {
+    if (animationPauses.value[key] === paused) return
+    workspace.value.animationPauses = { ...animationPauses.value, [key]: paused }
+    persist()
+  }
 
   async function init() {
     if (ready.value) return
@@ -177,23 +188,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     commit(id, project => deleteSubject(project, subjectId))
   }
 
-  function setSlot(id: string, key: string, index: number, subjectId: string | null) {
-    commit(id, project => {
-      if (key < project.start || key > project.end || !Number.isInteger(index) || index < 0 ||
-          index >= (project.days[key]?.segments ?? project.settings.segments) ||
-          (subjectId !== null && !project.subjects.some(s => s.id === subjectId))) return
-      const day = project.days[key] ?? (project.days[key] = blankDay())
-      day.slots[index] = subjectId
-    })
+  function reorderSubjects(id: string, subjectIds: string[]) {
+    commit(id, project => applySubjectOrder(project, subjectIds))
   }
 
-  function setDaySegments(id: string, key: string, segments: Segments | undefined) {
-    commit(id, project => {
-      if (key < project.start || key > project.end) return
-      const day = project.days[key] ?? (project.days[key] = blankDay())
-      if (segments === undefined) delete day.segments
-      else day.segments = segments
-    })
+  function saveDay(id: string, key: string, day: Day) {
+    commit(id, project => updateDay(project, key, day))
   }
 
   function exportData() {
@@ -211,9 +211,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   }
 
   return {
-    workspace, profile, projects, dark, error, saved, ready, blocked, history,
+    workspace, profile, projects, dark, animationPauses, error, saved, ready, blocked, history,
+    isAnimationPaused, setAnimationPaused,
     init, persist, register, renameProfile, resetWorkspace, toggleDark, getProject,
     createProject, removeProject, duplicateProject, commit, travel, editProject,
-    saveSubject, removeSubject, setSlot, setDaySegments, exportData,
+    saveSubject, removeSubject, reorderSubjects, saveDay, exportData,
   }
 })
